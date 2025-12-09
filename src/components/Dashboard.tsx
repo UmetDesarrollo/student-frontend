@@ -11,6 +11,8 @@ import Tareas from './pages/Tareas';
 import Biblioteca from './pages/Biblioteca';
 import Perfil from './pages/Perfil';
 import Configuracion from './pages/Configuracion';
+import Documentos from './pages/Documentos';
+import Pagos from './pages/Pagos';
 
 interface User {
   id: string;
@@ -33,6 +35,8 @@ const routeTitles: Record<string, string> = {
   '/biblioteca': 'Biblioteca',
   '/perfil': 'Mi Perfil',
   '/configuracion': 'Configuración',
+  '/documentos': 'Documentos',
+  '/pagos': 'Pagos',
 };
 
 function Dashboard({ user, onLogout }: DashboardProps) {
@@ -60,6 +64,8 @@ function Dashboard({ user, onLogout }: DashboardProps) {
         <Route path="/biblioteca" element={<Biblioteca />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/configuracion" element={<Configuracion />} />
+        <Route path="/documentos" element={<Documentos />} />
+        <Route path="/pagos" element={<Pagos />} />
       </Routes>
     </DashboardLayout>
   );

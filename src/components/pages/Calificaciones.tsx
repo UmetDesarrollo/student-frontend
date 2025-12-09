@@ -1,85 +1,188 @@
-import WorkInProgress from './WorkInProgress';
+import { useState, useEffect, useMemo } from 'react';
+import { Award, CheckCircle, Clock, BarChart3, Search, Filter, Calendar, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
-const Calificaciones = () => {
+// Tipos
+interface Enrollment {
+  id: string;
+  student_id: string;
+  course_code: string;
+  course_name: string;
+  credits: number;
+  semester: string;
+  year: number;
+  status: 'enrolled' | 'completed' | 'failed' | 'withdrawn';
+  grade?: number;
+  created_at: string;
+}
 
-  // Mock data for demo when Supabase is not configured
-  const mockEnrollments: Enrollment[] = [
-    {
-      id: '1',
-      student_id: student?.id || '1',
-      course_code: 'ISI501',
-      course_name: 'Arquitectura de Software',
-      credits: 4,
-      semester: '2024-II',
-      year: 2024,
-      status: 'completed',
-      grade: 4.2,
-      created_at: '2024-08-15T00:00:00Z',
-    },
-    {
-      id: '2',
-      student_id: student?.id || '1',
-      course_code: 'ISI502',
-      course_name: 'Bases de Datos Avanzadas',
-      credits: 3,
-      semester: '2024-II',
-      year: 2024,
-      status: 'completed',
-      grade: 3.8,
-      created_at: '2024-08-15T00:00:00Z',
-    },
-    {
-      id: '3',
-      student_id: student?.id || '1',
-      course_code: 'ISI503',
-      course_name: 'Ingeniería de Software',
-      credits: 4,
-      semester: '2024-I',
-      year: 2024,
-      status: 'completed',
-      grade: 4.5,
-      created_at: '2024-02-15T00:00:00Z',
-    },
-    {
-      id: '4',
-      student_id: student?.id || '1',
-      course_code: 'ISI401',
-      course_name: 'Algoritmos y Estructuras de Datos',
-      credits: 4,
-      semester: '2024-I',
-      year: 2024,
-      status: 'completed',
-      grade: 3.9,
-      created_at: '2024-02-15T00:00:00Z',
-    },
-    {
-      id: '5',
-      student_id: student?.id || '1',
-      course_code: 'ISI504',
-      course_name: 'Desarrollo Web Avanzado',
-      credits: 3,
-      semester: '2024-II',
-      year: 2024,
-      status: 'enrolled',
-      grade: undefined,
-      created_at: '2024-08-15T00:00:00Z',
-    },
-    {
-      id: '6',
-      student_id: student?.id || '1',
-      course_code: 'ISI402',
-      course_name: 'Redes de Computadores',
-      credits: 3,
-      semester: '2023-II',
-      year: 2023,
-      status: 'completed',
-      grade: 3.5,
-      created_at: '2023-08-15T00:00:00Z',
-    },
-  ];
+function Calificaciones() {
+  const { user } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [semesterFilter, setSemesterFilter] = useState('all');
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Cargar inscripciones (mock data por ahora)
+  useEffect(() => {
+    // TODO: Reemplazar con llamada real al backend
+    const mockEnrollments: Enrollment[] = [
+      {
+        id: '1',
+        student_id: user?.id || '1',
+        course_code: 'ISI501',
+        course_name: 'Arquitectura de Software',
+        credits: 4,
+        semester: '2024-II',
+        year: 2024,
+        status: 'completed',
+        grade: 18.5,
+        created_at: '2024-08-15T00:00:00Z',
+      },
+      {
+        id: '2',
+        student_id: user?.id || '1',
+        course_code: 'ISI502',
+        course_name: 'Bases de Datos Avanzadas',
+        credits: 3,
+        semester: '2024-II',
+        year: 2024,
+        status: 'completed',
+        grade: 16.0,
+        created_at: '2024-08-15T00:00:00Z',
+      },
+      {
+        id: '3',
+        student_id: user?.id || '1',
+        course_code: 'ISI503',
+        course_name: 'Ingeniería de Software',
+        credits: 4,
+        semester: '2024-I',
+        year: 2024,
+        status: 'completed',
+        grade: 19.0,
+        created_at: '2024-02-15T00:00:00Z',
+      },
+      {
+        id: '4',
+        student_id: user?.id || '1',
+        course_code: 'ISI401',
+        course_name: 'Algoritmos y Estructuras de Datos',
+        credits: 4,
+        semester: '2024-I',
+        year: 2024,
+        status: 'completed',
+        grade: 17.5,
+        created_at: '2024-02-15T00:00:00Z',
+      },
+      {
+        id: '5',
+        student_id: user?.id || '1',
+        course_code: 'ISI504',
+        course_name: 'Desarrollo Web Avanzado',
+        credits: 3,
+        semester: '2024-II',
+        year: 2024,
+        status: 'enrolled',
+        grade: undefined,
+        created_at: '2024-08-15T00:00:00Z',
+      },
+      {
+        id: '6',
+        student_id: user?.id || '1',
+        course_code: 'ISI402',
+        course_name: 'Redes de Computadores',
+        credits: 3,
+        semester: '2023-II',
+        year: 2023,
+        status: 'completed',
+        grade: 15.5,
+        created_at: '2023-08-15T00:00:00Z',
+      },
+    ];
+
+    setTimeout(() => {
+      setEnrollments(mockEnrollments);
+      setLoading(false);
+    }, 500);
+  }, [user]);
+
+  // Calcular estadísticas
+  const completedEnrollments = useMemo(() => {
+    return enrollments.filter(e => e.status === 'completed' && e.grade !== undefined);
+  }, [enrollments]);
+
+  const currentEnrollments = useMemo(() => {
+    return enrollments.filter(e => e.status === 'enrolled');
+  }, [enrollments]);
+
+  const totalCredits = useMemo(() => {
+    return completedEnrollments.reduce((sum, e) => sum + e.credits, 0);
+  }, [completedEnrollments]);
+
+  const gpa = useMemo(() => {
+    if (completedEnrollments.length === 0) return 0;
+    const totalWeightedGrade = completedEnrollments.reduce((sum, e) => {
+      return sum + (e.grade || 0) * e.credits;
+    }, 0);
+    return totalWeightedGrade / totalCredits;
+  }, [completedEnrollments, totalCredits]);
+
+  // Obtener lista de semestres únicos
+  const semesters = useMemo(() => {
+    const uniqueSemesters = Array.from(new Set(enrollments.map(e => e.semester)));
+    return uniqueSemesters.sort().reverse();
+  }, [enrollments]);
+
+  // Filtrar inscripciones
+  const filteredEnrollments = useMemo(() => {
+    return enrollments.filter((enrollment) => {
+      const matchesSearch =
+        enrollment.course_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        enrollment.course_code.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesSemester =
+        semesterFilter === 'all' || enrollment.semester === semesterFilter;
+
+      return matchesSearch && matchesSemester;
+    });
+  }, [enrollments, searchTerm, semesterFilter]);
+
+  // Funciones helper
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <CheckCircle className="w-4 h-4 text-green-600" />;
+      case 'enrolled':
+        return <Clock className="w-4 h-4 text-blue-600" />;
+      default:
+        return null;
+    }
+  };
+
+  const getGradeColor = (grade: number) => {
+    if (grade >= 17) return 'bg-green-100 text-green-800';
+    if (grade >= 14) return 'bg-blue-100 text-blue-800';
+    if (grade >= 11) return 'bg-yellow-100 text-yellow-800';
+    return 'bg-red-100 text-red-800';
+  };
+
+  const getGradeIcon = (grade: number) => {
+    if (grade >= 17) return <TrendingUp className="w-4 h-4" />;
+    if (grade >= 14) return <Minus className="w-4 h-4" />;
+    return <TrendingDown className="w-4 h-4" />;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-gray-500">Cargando calificaciones...</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Calificaciones</h1>
         <div className="flex items-center space-x-2">
@@ -176,7 +279,7 @@ const Calificaciones = () => {
         <div className="px-6 py-4 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900">Historial Académico</h3>
         </div>
-        
+
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">

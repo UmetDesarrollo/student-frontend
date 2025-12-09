@@ -9,10 +9,12 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
   const menuItems = [
     { id: 'inicio', path: '/', label: 'Inicio', icon: '🏠' },
     { id: 'mis-cursos', path: '/mis-cursos', label: 'Mis Cursos', icon: '📚' },
+    { id: 'pagos', path: '/pagos', label: 'Pagos', icon: '💰' },
     { id: 'calificaciones', path: '/calificaciones', label: 'Calificaciones', icon: '📊' },
     { id: 'horario', path: '/horario', label: 'Horario', icon: '📅' },
     { id: 'tareas', path: '/tareas', label: 'Tareas', icon: '✍️' },
     { id: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: '📖' },
+    { id: 'documentos', path: '/documentos', label: 'Documentos', icon: '📄' },
     { id: 'perfil', path: '/perfil', label: 'Mi Perfil', icon: '👤' },
   ];
 
