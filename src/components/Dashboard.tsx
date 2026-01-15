@@ -29,6 +29,7 @@ interface DashboardProps {
 const routeTitles: Record<string, string> = {
   '/': 'Inicio',
   '/mis-cursos': 'Mis Cursos',
+  '/mis-cursos/oferta': 'Mis Cursos',
   '/calificaciones': 'Calificaciones',
   '/horario': 'Horario',
   '/tareas': 'Tareas',
@@ -39,9 +40,22 @@ const routeTitles: Record<string, string> = {
   '/pagos': 'Pagos',
 };
 
+// Función para obtener el título basado en la ruta
+const getPageTitle = (pathname: string): string => {
+  // Buscar coincidencia exacta primero
+  if (routeTitles[pathname]) {
+    return routeTitles[pathname];
+  }
+  // Buscar coincidencia parcial (para rutas con parámetros)
+  if (pathname.startsWith('/mis-cursos')) {
+    return 'Mis Cursos';
+  }
+  return 'Portal Estudiantil';
+};
+
 function Dashboard({ user, onLogout }: DashboardProps) {
   const location = useLocation();
-  const pageTitle = routeTitles[location.pathname] || 'Portal Estudiantil';
+  const pageTitle = getPageTitle(location.pathname);
 
   const handleLogout = async () => {
     try {
@@ -57,7 +71,7 @@ function Dashboard({ user, onLogout }: DashboardProps) {
 
       <Routes>
         <Route path="/" element={<Inicio user={user} />} />
-        <Route path="/mis-cursos" element={<MisCursos />} />
+        <Route path="/mis-cursos/*" element={<MisCursos />} />
         <Route path="/calificaciones" element={<Calificaciones />} />
         <Route path="/horario" element={<Horario />} />
         <Route path="/tareas" element={<Tareas />} />

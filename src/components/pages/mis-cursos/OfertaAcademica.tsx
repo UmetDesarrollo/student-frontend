@@ -1,36 +1,84 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search, Filter, LayoutGrid, List, X } from 'lucide-react';
-import type { ProgramWithCampus, SearchFilters } from '../../types/inscripciones';
-import { programsApi } from '../../services/programsApi';
-import ProgramTableRow from './ProgramTableRow';
-import ProgramCard from './ProgramCard';
+import { programsApi } from '../../../services/programsApi';
+import ProgramTableRow from '../ProgramTableRow';
+import ProgramCard from '../ProgramCard';
 
 type ViewMode = 'grid' | 'list';
 
-interface NewEnrollmentViewProps {
-  onSelectProgram: (program: ProgramWithCampus) => void;
+const STORAGE_KEY = 'oferta-academica-filters';
+
+interface StoredFilters {
+  q?: string;
+  type?: string;
+  modality?: string;
+  city?: string;
+  view?: string;
+  filters?: string;
 }
 
-function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
+function OfertaAcademica() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Restaurar filtros desde localStorage si la URL no tiene params
+  useEffect(() => {
+    if (searchParams.toString() === '') {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          const savedFilters: StoredFilters = JSON.parse(stored);
+          const newParams = new URLSearchParams();
+          Object.entries(savedFilters).forEach(([key, value]) => {
+            if (value) newParams.set(key, value);
+          });
+          if (newParams.toString()) {
+            setSearchParams(newParams, { replace: true });
+          }
+        } catch (e) {
+          console.error('Error parsing stored filters:', e);
+        }
+      }
+    }
+  }, []);
+
+  // Guardar filtros en localStorage cuando cambian
+  useEffect(() => {
+    const currentFilters: StoredFilters = {
+      q: searchParams.get('q') || undefined,
+      type: searchParams.get('type') || undefined,
+      modality: searchParams.get('modality') || undefined,
+      city: searchParams.get('city') || undefined,
+      view: searchParams.get('view') || undefined,
+      filters: searchParams.get('filters') || undefined,
+    };
+    // Solo guardar si hay al menos un filtro
+    const hasFilters = Object.values(currentFilters).some(Boolean);
+    if (hasFilters) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentFilters));
+    }
+  }, [searchParams]);
+
+  // Leer filtros desde URL
+  const filters = {
+    query: searchParams.get('q') || '',
+    programType: searchParams.get('type') || '',
+    modality: searchParams.get('modality') || '',
+    city: searchParams.get('city') || '',
+  };
+  const viewMode = (searchParams.get('view') as ViewMode) || 'grid';
+  const showFilters = searchParams.get('filters') === 'true';
+
   const { data: programs = [], isLoading, isError } = useQuery({
     queryKey: ['programs'],
     queryFn: programsApi.getAll,
   });
 
-  // Extraer ciudades únicas de los programas
   const cities = useMemo(() => {
     return [...new Set(programs.map((p) => p.campus?.city).filter(Boolean))].sort() as string[];
   }, [programs]);
-
-  const [showFilters, setShowFilters] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [filters, setFilters] = useState<SearchFilters>({
-    query: '',
-    programType: '',
-    modality: '',
-    city: '',
-  });
 
   const filteredPrograms = useMemo(() => {
     return programs.filter((program) => {
@@ -62,13 +110,43 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
     filters.city,
   ].filter(Boolean).length;
 
-  const clearFilters = () => {
-    setFilters({
-      query: '',
-      programType: '',
-      modality: '',
-      city: '',
+  // Funciones para actualizar URL
+  const updateSearchParams = (updates: Record<string, string | null>) => {
+    const newParams = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === null || value === '') {
+        newParams.delete(key);
+      } else {
+        newParams.set(key, value);
+      }
     });
+    setSearchParams(newParams);
+  };
+
+  const setFilter = (key: string, value: string) => {
+    updateSearchParams({ [key]: value });
+  };
+
+  const setViewMode = (mode: ViewMode) => {
+    updateSearchParams({ view: mode });
+  };
+
+  const toggleShowFilters = () => {
+    updateSearchParams({ filters: showFilters ? null : 'true' });
+  };
+
+  const clearFilters = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    updateSearchParams({
+      q: null,
+      type: null,
+      modality: null,
+      city: null,
+    });
+  };
+
+  const handleSelectProgram = (programId: string) => {
+    navigate(`/mis-cursos/oferta/${programId}`);
   };
 
   if (isLoading) {
@@ -92,7 +170,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
 
   return (
     <div className="space-y-6">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
             Oferta Académica
@@ -108,16 +186,14 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, descripción o palabras clave (ej: tecnología, medicina, negocios)..."
+                placeholder="Buscar por nombre o palabras clave..."
                 value={filters.query}
-                onChange={(e) =>
-                  setFilters({ ...filters, query: e.target.value })
-                }
+                onChange={(e) => setFilter('q', e.target.value)}
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
               />
             </div>
             <button
-              onClick={() => setShowFilters(!showFilters)}
+              onClick={toggleShowFilters}
               className={`flex items-center gap-2 px-4 py-3 rounded-lg border transition-colors ${
                 showFilters || activeFiltersCount > 0
                   ? 'bg-blue-50 border-blue-300 text-blue-700'
@@ -143,9 +219,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
                   </label>
                   <select
                     value={filters.programType}
-                    onChange={(e) =>
-                      setFilters({ ...filters, programType: e.target.value })
-                    }
+                    onChange={(e) => setFilter('type', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   >
                     <option value="">Todos</option>
@@ -161,9 +235,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
                   </label>
                   <select
                     value={filters.modality}
-                    onChange={(e) =>
-                      setFilters({ ...filters, modality: e.target.value })
-                    }
+                    onChange={(e) => setFilter('modality', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   >
                     <option value="">Todas</option>
@@ -179,9 +251,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
                   </label>
                   <select
                     value={filters.city}
-                    onChange={(e) =>
-                      setFilters({ ...filters, city: e.target.value })
-                    }
+                    onChange={(e) => setFilter('city', e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   >
                     <option value="">Todas</option>
@@ -259,7 +329,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
               <ProgramCard
                 key={program.id}
                 program={program}
-                onClick={() => onSelectProgram(program)}
+                onClick={() => handleSelectProgram(program.id)}
               />
             ))}
           </div>
@@ -269,7 +339,7 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
               <ProgramTableRow
                 key={program.id}
                 program={program}
-                onClick={() => onSelectProgram(program)}
+                onClick={() => handleSelectProgram(program.id)}
               />
             ))}
           </div>
@@ -279,4 +349,4 @@ function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
   );
 }
 
-export default NewEnrollmentView;
+export default OfertaAcademica;

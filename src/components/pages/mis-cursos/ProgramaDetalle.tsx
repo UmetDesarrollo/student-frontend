@@ -1,13 +1,19 @@
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, MapPin, Clock, DollarSign, GraduationCap, Monitor, Calendar, Building2 } from 'lucide-react';
-import type { ProgramWithCampus } from '../../types/inscripciones';
+import { programsApi } from '../../../services/programsApi';
 
-interface ProgramDetailProps {
-  program: ProgramWithCampus;
-  onBack: () => void;
-  onEnroll: (program: ProgramWithCampus) => void;
-}
+function ProgramaDetalle() {
+  const { programId } = useParams<{ programId: string }>();
+  const navigate = useNavigate();
 
-function ProgramDetail({ program, onBack, onEnroll }: ProgramDetailProps) {
+  const { data: programs, isLoading, isError } = useQuery({
+    queryKey: ['programs'],
+    queryFn: programsApi.getAll,
+  });
+
+  const program = programs?.find(p => p.id === programId);
+
   const getModalityColor = (modality: string) => {
     switch (modality) {
       case 'Presencial':
@@ -34,10 +40,44 @@ function ProgramDetail({ program, onBack, onEnroll }: ProgramDetailProps) {
     }
   };
 
+  const handleBack = () => {
+    navigate('/mis-cursos/oferta');
+  };
+
+  const handleEnroll = () => {
+    // TODO: Implementar lógica de inscripción
+    console.log('Inscribirse en:', program);
+    alert(`Inscripción al programa "${program?.name}" - Funcionalidad en desarrollo`);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (isError || !program) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <p className="text-red-600 text-lg">Programa no encontrado</p>
+          <button
+            onClick={handleBack}
+            className="mt-4 text-blue-600 hover:text-blue-700 font-medium"
+          >
+            Volver a la oferta académica
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Header con imagen */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        {/* Header con imagen */}
         <div className="relative h-48 bg-gradient-to-r from-blue-600 to-blue-800">
           <div className="absolute inset-0 bg-black/20"></div>
           <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
@@ -125,7 +165,7 @@ function ProgramDetail({ program, onBack, onEnroll }: ProgramDetailProps) {
           {/* Acciones */}
           <div className="flex items-center justify-between pt-4 border-t border-gray-200">
             <button
-              onClick={onBack}
+              onClick={handleBack}
               className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -133,7 +173,7 @@ function ProgramDetail({ program, onBack, onEnroll }: ProgramDetailProps) {
             </button>
 
             <button
-              onClick={() => onEnroll(program)}
+              onClick={handleEnroll}
               className="flex items-center gap-2 px-6 py-3 bg-[#22BCB9] text-white font-medium rounded-lg hover:bg-[#1da8a5] transition-colors"
             >
               <GraduationCap className="w-5 h-5" />
@@ -146,4 +186,4 @@ function ProgramDetail({ program, onBack, onEnroll }: ProgramDetailProps) {
   );
 }
 
-export default ProgramDetail;
+export default ProgramaDetalle;
