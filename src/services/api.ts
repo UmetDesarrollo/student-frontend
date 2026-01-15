@@ -31,6 +31,10 @@ export interface Alumno {
   [key: string]: any;
 }
 
+// Re-exportar tipos de carrera
+export type { Programa, Sede, Carrera } from '../types/carrera';
+import type { Carrera } from '../types/carrera';
+
 // ============================================
 // Servicio de Autenticación (auth-service)
 // ============================================
@@ -178,6 +182,24 @@ export const alumnosService = {
       return await response.json();
     } catch (error) {
       console.error('Error en getById:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Obtener carreras del alumno actual
+   */
+  getCarreras: async (): Promise<{ carreras: Carrera[] }> => {
+    try {
+      const response = await authenticatedFetch(`${ALUMNO_SERVICE_URL}/alumnos/me/carreras`);
+
+      if (!response.ok) {
+        throw new Error('Error al obtener carreras del alumno');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error en getCarreras:', error);
       throw error;
     }
   },

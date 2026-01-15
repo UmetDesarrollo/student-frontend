@@ -1,163 +1,279 @@
-import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Search, Filter, LayoutGrid, List, X } from 'lucide-react';
+import type { ProgramWithCampus, SearchFilters } from '../../types/inscripciones';
+import { programsApi } from '../../services/programsApi';
+import ProgramTableRow from './ProgramTableRow';
+import ProgramCard from './ProgramCard';
 
-// Tipos
-interface Course {
-  id: string;
-  code: string;
-  name: string;
-  credits: number;
-  department: string;
-}
+type ViewMode = 'grid' | 'list';
 
 interface NewEnrollmentViewProps {
-  onBack: () => void;
-  onSave: (courseId: string, semester: string, year: number) => void;
+  onSelectProgram: (program: ProgramWithCampus) => void;
 }
 
-function NewEnrollmentView({ onBack, onSave }: NewEnrollmentViewProps) {
-  const [selectedCourse, setSelectedCourse] = useState('');
-  const [semester, setSemester] = useState('2024-2');
-  const [year, setYear] = useState(2024);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [availableCourses] = useState<Course[]>([
-    { id: '1', code: 'CS301', name: 'Algoritmos Avanzados', credits: 4, department: 'Ciencias de la Computación' },
-    { id: '2', code: 'CS302', name: 'Sistemas Operativos', credits: 4, department: 'Ciencias de la Computación' },
-    { id: '3', code: 'DB401', name: 'Bases de Datos Avanzadas', credits: 4, department: 'Ciencias de la Computación' },
-    { id: '4', code: 'WEB501', name: 'Desarrollo de Aplicaciones Web', credits: 3, department: 'Ingeniería de Software' },
-    { id: '5', code: 'MATH301', name: 'Álgebra Lineal', credits: 5, department: 'Matemáticas' },
-  ]);
+function NewEnrollmentView({ onSelectProgram }: NewEnrollmentViewProps) {
+  const { data: programs = [], isLoading, isError } = useQuery({
+    queryKey: ['programs'],
+    queryFn: programsApi.getAll,
+  });
 
-  const filteredCourses = availableCourses.filter(
-    (course) =>
-      course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      course.code.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Extraer ciudades únicas de los programas
+  const cities = useMemo(() => {
+    return [...new Set(programs.map((p) => p.campus?.city).filter(Boolean))].sort() as string[];
+  }, [programs]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedCourse) {
-      onSave(selectedCourse, semester, year);
-    }
+  const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [filters, setFilters] = useState<SearchFilters>({
+    query: '',
+    programType: '',
+    modality: '',
+    city: '',
+  });
+
+  const filteredPrograms = useMemo(() => {
+    return programs.filter((program) => {
+      const matchesQuery = filters.query
+        ? program.name.toLowerCase().includes(filters.query.toLowerCase()) ||
+          program.description.toLowerCase().includes(filters.query.toLowerCase()) ||
+          program.keywords.toLowerCase().includes(filters.query.toLowerCase())
+        : true;
+
+      const matchesType = filters.programType
+        ? program.program_type === filters.programType
+        : true;
+
+      const matchesModality = filters.modality
+        ? program.modality === filters.modality
+        : true;
+
+      const matchesCity = filters.city
+        ? program.campus?.city === filters.city
+        : true;
+
+      return matchesQuery && matchesType && matchesModality && matchesCity;
+    });
+  }, [programs, filters]);
+
+  const activeFiltersCount = [
+    filters.programType,
+    filters.modality,
+    filters.city,
+  ].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setFilters({
+      query: '',
+      programType: '',
+      modality: '',
+      city: '',
+    });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <p className="text-red-600 text-lg">Error al cargar los programas</p>
+          <p className="text-gray-500 mt-2">Por favor, intenta nuevamente más tarde</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-6">Nueva Inscripción</h2>
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">
+            Oferta Académica
+          </h1>
+          <p className="text-gray-600">
+            Explora nuestros programas y encuentra el que se ajusta a tus intereses
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Búsqueda de materia */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Buscar Materia
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <div className="bg-white rounded-lg shadow-sm p-4 mb-6 border border-gray-200">
+          <div className="flex gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Buscar por nombre o código..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Buscar por nombre, descripción o palabras clave (ej: tecnología, medicina, negocios)..."
+                value={filters.query}
+                onChange={(e) =>
+                  setFilters({ ...filters, query: e.target.value })
+                }
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
               />
             </div>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-3 rounded-lg border transition-colors ${
+                showFilters || activeFiltersCount > 0
+                  ? 'bg-blue-50 border-blue-300 text-blue-700'
+                  : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Filter className="w-5 h-5" />
+              <span className="font-medium">Filtros</span>
+              {activeFiltersCount > 0 && (
+                <span className="bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
           </div>
 
-          {/* Lista de materias disponibles */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Seleccionar Materia *
-            </label>
-            <div className="border border-gray-300 rounded-lg max-h-64 overflow-y-auto">
-              {filteredCourses.length === 0 ? (
-                <div className="p-4 text-center text-gray-500">
-                  No se encontraron materias
-                </div>
-              ) : (
-                filteredCourses.map((course) => (
-                  <label
-                    key={course.id}
-                    className={`flex items-start p-4 cursor-pointer hover:bg-gray-50 border-b border-gray-200 last:border-b-0 ${
-                      selectedCourse === course.id ? 'bg-blue-50' : ''
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="course"
-                      value={course.id}
-                      checked={selectedCourse === course.id}
-                      onChange={(e) => setSelectedCourse(e.target.value)}
-                      className="mt-1 mr-3"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <div className="font-medium text-gray-900">{course.name}</div>
-                        <div className="text-sm text-gray-500">{course.credits} créditos</div>
-                      </div>
-                      <div className="text-sm text-gray-500 mt-1">
-                        {course.code} - {course.department}
-                      </div>
-                    </div>
+          {showFilters && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Tipo de Oferta
                   </label>
-                ))
+                  <select
+                    value={filters.programType}
+                    onChange={(e) =>
+                      setFilters({ ...filters, programType: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  >
+                    <option value="">Todos</option>
+                    <option value="Pregrado">Pregrado</option>
+                    <option value="Postgrado">Postgrado</option>
+                    <option value="Profesionalización">Profesionalización</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Modalidad
+                  </label>
+                  <select
+                    value={filters.modality}
+                    onChange={(e) =>
+                      setFilters({ ...filters, modality: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  >
+                    <option value="">Todas</option>
+                    <option value="Presencial">Presencial</option>
+                    <option value="En línea">En línea</option>
+                    <option value="Semipresencial">Semipresencial</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Ciudad / Sede
+                  </label>
+                  <select
+                    value={filters.city}
+                    onChange={(e) =>
+                      setFilters({ ...filters, city: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                  >
+                    <option value="">Todas</option>
+                    {cities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {activeFiltersCount > 0 && (
+                <button
+                  onClick={clearFilters}
+                  className="mt-4 flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                  Limpiar filtros
+                </button>
               )}
             </div>
+          )}
+        </div>
+
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-gray-600">
+            <span className="font-semibold text-gray-900">
+              {filteredPrograms.length}
+            </span>{' '}
+            {filteredPrograms.length === 1 ? 'programa encontrado' : 'programas encontrados'}
+          </p>
+
+          <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-blue-100 text-blue-700'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+              <span className="text-sm font-medium">Tarjetas</span>
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-md transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-blue-100 text-blue-700'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              <List className="w-4 h-4" />
+              <span className="text-sm font-medium">Lista</span>
+            </button>
           </div>
+        </div>
 
-          {/* Período académico */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Semestre *
-              </label>
-              <select
-                value={semester}
-                onChange={(e) => setSemester(e.target.value)}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="2024-1">2024-1</option>
-                <option value="2024-2">2024-2</option>
-                <option value="2025-1">2025-1</option>
-                <option value="2025-2">2025-2</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Año *
-              </label>
-              <input
-                type="number"
-                value={year}
-                onChange={(e) => setYear(parseInt(e.target.value))}
-                required
-                min="2024"
-                max="2030"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        {filteredPrograms.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">
+              No se encontraron programas con los criterios seleccionados
+            </p>
+            <button
+              onClick={clearFilters}
+              className="mt-4 text-blue-600 hover:text-blue-700 font-medium"
+            >
+              Limpiar filtros y ver todos
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredPrograms.map((program) => (
+              <ProgramCard
+                key={program.id}
+                program={program}
+                onClick={() => onSelectProgram(program)}
               />
-            </div>
+            ))}
           </div>
-
-          {/* Botones */}
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={onBack}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors duration-200"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={!selectedCourse}
-              className="px-6 py-2 bg-[#22BCB9] text-white rounded-lg hover:bg-[#1da8a5] transition-colors duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed"
-            >
-              Inscribir
-            </button>
+        ) : (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            {filteredPrograms.map((program) => (
+              <ProgramTableRow
+                key={program.id}
+                program={program}
+                onClick={() => onSelectProgram(program)}
+              />
+            ))}
           </div>
-        </form>
+        )}
       </div>
     </div>
   );

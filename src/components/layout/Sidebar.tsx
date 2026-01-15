@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import { useCarrera } from '../../hooks/useCarrera';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -6,6 +8,9 @@ interface SidebarProps {
 }
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const { carreras, carreraActual, loading, cambiarCarrera } = useCarrera();
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
   const menuItems = [
     { id: 'inicio', path: '/', label: 'Inicio', icon: '🏠' },
     { id: 'mis-cursos', path: '/mis-cursos', label: 'Mis Cursos', icon: '📚' },
@@ -50,6 +55,61 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
             </svg>
           </button>
         </div>
+
+        {/* Selector de Carrera */}
+        {!loading && carreras.length > 0 && (
+          <div className="px-4 py-3 border-b border-gray-200">
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Carrera activa</p>
+            <div className="relative">
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-left"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-800 truncate">
+                    {carreraActual?.nombre}
+                  </p>
+                  <p className="text-xs text-brand-600">
+                    {carreraActual?.programa.nombre}
+                  </p>
+                </div>
+                <svg
+                  className={`w-4 h-4 text-gray-500 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {/* Dropdown de carreras */}
+              {isDropdownOpen && carreras.length > 1 && (
+                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
+                  {carreras.map((carrera) => (
+                    <button
+                      key={carrera.id}
+                      onClick={() => {
+                        cambiarCarrera(carrera.id);
+                        setIsDropdownOpen(false);
+                      }}
+                      className={`w-full px-3 py-2 text-left hover:bg-gray-50 transition-colors ${
+                        carreraActual?.id === carrera.id ? 'bg-brand-50' : ''
+                      }`}
+                    >
+                      <p className="text-sm font-medium text-gray-800 truncate">
+                        {carrera.nombre}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {carrera.programa.nombre} - {carrera.sede.nombre}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Navigation */}
         <nav className="flex-1 p-4 overflow-y-auto">

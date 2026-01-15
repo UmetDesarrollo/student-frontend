@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { BookOpen, Search, Filter, Plus, CheckCircle, Clock, Award, XCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import NewEnrollmentView from './NewEnrollmentView';
+import ProgramDetail from './ProgramDetail';
+import type { ProgramWithCampus } from '../../types/inscripciones';
 
 // Tipos
 interface Enrollment {
@@ -18,6 +20,7 @@ function MisCursos() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showNewEnrollment, setShowNewEnrollment] = useState(false);
+  const [selectedProgram, setSelectedProgram] = useState<ProgramWithCampus | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -140,34 +143,6 @@ function MisCursos() {
     }
   };
 
-  // Función para guardar nueva inscripción
-  const handleSaveEnrollment = (courseId: string, semester: string, year: number) => {
-    // TODO: Reemplazar con llamada real al backend
-    const course = {
-      '1': { code: 'CS301', name: 'Algoritmos Avanzados', credits: 4 },
-      '2': { code: 'CS302', name: 'Sistemas Operativos', credits: 4 },
-      '3': { code: 'DB401', name: 'Bases de Datos Avanzadas', credits: 4 },
-      '4': { code: 'WEB501', name: 'Desarrollo de Aplicaciones Web', credits: 3 },
-      '5': { code: 'MATH301', name: 'Álgebra Lineal', credits: 5 },
-    }[courseId];
-
-    if (course) {
-      const newEnrollment: Enrollment = {
-        id: Date.now().toString(),
-        course_code: course.code,
-        course_name: course.name,
-        semester,
-        year,
-        credits: course.credits,
-        status: 'enrolled',
-      };
-
-      setEnrollments([...enrollments, newEnrollment]);
-      setShowNewEnrollment(false);
-      console.log('Nueva inscripción creada:', newEnrollment);
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -179,29 +154,58 @@ function MisCursos() {
   return (
     <div className="p-6 space-y-6">
       {/* Breadcrumbs */}
-      <div className="flex items-center space-x-2 text-sm">
+      <div className="flex items-center space-x-2 text-sm flex-wrap">
         <button
-          onClick={() => setShowNewEnrollment(false)}
+          onClick={() => {
+            setShowNewEnrollment(false);
+            setSelectedProgram(null);
+          }}
           className={`flex items-center space-x-1 ${
-            !showNewEnrollment ? 'text-gray-900 font-medium' : 'text-gray-500 hover:text-gray-700'
+            !showNewEnrollment && !selectedProgram ? 'text-gray-900 font-medium' : 'text-gray-500 hover:text-gray-700'
           }`}
         >
           <BookOpen className="w-4 h-4" />
           <span>Inscripciones</span>
         </button>
+
         {showNewEnrollment && (
           <>
             <ChevronRight className="w-4 h-4 text-gray-400" />
-            <span className="text-gray-900 font-medium">Nueva Inscripción</span>
+            <button
+              onClick={() => setSelectedProgram(null)}
+              className={`${
+                !selectedProgram ? 'text-gray-900 font-medium' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Oferta Académica
+            </button>
+          </>
+        )}
+
+        {selectedProgram && (
+          <>
+            <ChevronRight className="w-4 h-4 text-gray-400" />
+            <span className="text-gray-900 font-medium truncate max-w-[200px]">
+              {selectedProgram.name}
+            </span>
           </>
         )}
       </div>
 
       {/* Contenido condicional */}
-      {showNewEnrollment ? (
+      {selectedProgram ? (
+        <ProgramDetail
+          program={selectedProgram}
+          onBack={() => setSelectedProgram(null)}
+          onEnroll={(program) => {
+            // TODO: Implementar lógica de inscripción
+            console.log('Inscribirse en:', program);
+            alert(`Inscripción al programa "${program.name}" - Funcionalidad en desarrollo`);
+          }}
+        />
+      ) : showNewEnrollment ? (
         <NewEnrollmentView
-          onBack={() => setShowNewEnrollment(false)}
-          onSave={handleSaveEnrollment}
+          onSelectProgram={(program: ProgramWithCampus) => setSelectedProgram(program)}
         />
       ) : (
         <>

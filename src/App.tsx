@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import LoginForm from './components/LoginForm';
 import Dashboard from './components/Dashboard';
 import { useAuth } from './hooks/useAuth';
+import { CarreraProvider } from './hooks/useCarrera';
 
 function App() {
   const { user, loading, error, login, logout, setError } = useAuth();
@@ -19,7 +20,9 @@ function App() {
       {!user ? (
         <LoginForm onLogin={login} error={error} />
       ) : (
-        <Dashboard user={user} onLogout={logout} />
+        <CarreraProvider>
+          <Dashboard user={user} onLogout={logout} />
+        </CarreraProvider>
       )}
     </BrowserRouter>
   );
