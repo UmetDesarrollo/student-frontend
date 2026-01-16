@@ -18,8 +18,36 @@ export interface LoginResponse {
     id: string;
     email: string;
     roles?: string[];
+    is_guest?: boolean;
   };
   roles?: string[];
+}
+
+export interface OtpSendResponse {
+  message: string;
+  email: string;
+  expires_in: number;
+}
+
+export interface OtpVerifyResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user: {
+    id: string;
+    email: string;
+    username: string;
+    role: string[];
+    is_guest: boolean;
+    modules: Array<{
+      code: string;
+      name: string;
+      permissions: string[];
+      restrictions: string[];
+    }>;
+    permissions: string[];
+  };
 }
 
 export interface Alumno {
@@ -118,6 +146,62 @@ export const authService = {
       return data;
     } catch (error) {
       console.error('Error al refrescar token:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Enviar OTP - Genera y envía código de verificación al email
+   */
+  sendOtp: async (email: string): Promise<OtpSendResponse> => {
+    try {
+      const response = await fetch(`${AUTH_SERVICE_URL}/auth/otp/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ email }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Error al enviar código OTP');
+      }
+
+      const data = await response.json();
+      console.log('OTP enviado exitosamente a:', email);
+      return data;
+    } catch (error) {
+      console.error('Error al enviar OTP:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Verificar OTP - Valida el código y crea sesión de invitado
+   */
+  verifyOtp: async (email: string, otp: string): Promise<OtpVerifyResponse> => {
+    try {
+      const response = await fetch(`${AUTH_SERVICE_URL}/auth/otp/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ email, otp }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Código OTP inválido');
+      }
+
+      const data = await response.json();
+      console.log('OTP verificado. Sesión de invitado creada.');
+      return data;
+    } catch (error) {
+      console.error('Error al verificar OTP:', error);
       throw error;
     }
   },

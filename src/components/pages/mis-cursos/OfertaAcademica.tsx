@@ -61,15 +61,33 @@ function OfertaAcademica() {
     }
   }, [searchParams]);
 
-  // Leer filtros desde URL
-  const filters = {
-    query: searchParams.get('q') || '',
-    programType: searchParams.get('type') || '',
-    modality: searchParams.get('modality') || '',
-    city: searchParams.get('city') || '',
+  // Función para obtener valor desde URL o localStorage (síncrono, evita flash)
+  const getStoredValue = (key: string): string | null => {
+    const urlValue = searchParams.get(key);
+    if (urlValue) return urlValue;
+
+    // Si no está en URL, intentar leer de localStorage
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      try {
+        const savedFilters: StoredFilters = JSON.parse(stored);
+        return savedFilters[key as keyof StoredFilters] || null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   };
-  const viewMode = (searchParams.get('view') as ViewMode) || 'grid';
-  const showFilters = searchParams.get('filters') === 'true';
+
+  // Leer filtros desde URL o localStorage (sin flash)
+  const filters = {
+    query: getStoredValue('q') || '',
+    programType: getStoredValue('type') || '',
+    modality: getStoredValue('modality') || '',
+    city: getStoredValue('city') || '',
+  };
+  const viewMode = (getStoredValue('view') as ViewMode) || 'grid';
+  const showFilters = getStoredValue('filters') === 'true';
 
   const { data: programs = [], isLoading, isError } = useQuery({
     queryKey: ['programs'],

@@ -10,6 +10,7 @@ interface User {
   nombre?: string;
   apellidos?: string;
   codigo?: string;
+  is_guest?: boolean;
 }
 
 interface AuthContextType {
@@ -19,6 +20,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   logout: (showExpiredMessage?: boolean) => Promise<void>;
   setError: (error: string | null) => void;
+  sendOtp: (email: string) => Promise<void>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -113,6 +116,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const sendOtp = async (email: string) => {
+    try {
+      setError(null);
+      await authService.sendOtp(email);
+      console.log('OTP enviado a:', email);
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      }
+      throw err;
+    }
+  };
+
+  const verifyOtp = async (email: string, otp: string) => {
+    try {
+      setError(null);
+      const response = await authService.verifyOtp(email, otp);
+
+      // Establecer usuario invitado
+      setUser({
+        id: response.user.id,
+        email: response.user.email,
+        roles: response.user.role,
+        is_guest: true,
+      });
+
+      console.log('Usuario invitado autenticado:', response.user);
+
+      // Iniciar tracking de actividad para invitado
+      activityTracker.start(() => {
+        console.log('[Auth] Inactivity detected - logging out guest');
+        logout(true);
+      });
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      }
+      throw err;
+    }
+  };
+
   const value = {
     user,
     loading,
@@ -120,6 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     setError,
+    sendOtp,
+    verifyOtp,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

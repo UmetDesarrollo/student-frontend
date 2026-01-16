@@ -1,6 +1,15 @@
 import { NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import { useCarrera } from '../../hooks/useCarrera';
+import { useAuth } from '../../hooks/useAuth';
+
+interface MenuItem {
+  id: string;
+  path: string;
+  label: string;
+  icon: string;
+  allowedRoles?: string[]; // Si es undefined, todos los roles pueden ver
+}
 
 interface SidebarProps {
   isOpen: boolean;
@@ -9,19 +18,30 @@ interface SidebarProps {
 
 function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { carreras, carreraActual, loading, cambiarCarrera } = useCarrera();
+  const { user } = useAuth();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  const menuItems = [
-    { id: 'inicio', path: '/', label: 'Inicio', icon: '🏠' },
-    { id: 'mis-cursos', path: '/mis-cursos', label: 'Mis Cursos', icon: '📚' },
-    { id: 'pagos', path: '/pagos', label: 'Pagos', icon: '💰' },
-    { id: 'calificaciones', path: '/calificaciones', label: 'Calificaciones', icon: '📊' },
-    { id: 'horario', path: '/horario', label: 'Horario', icon: '📅' },
-    { id: 'tareas', path: '/tareas', label: 'Tareas', icon: '✍️' },
-    { id: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: '📖' },
-    { id: 'documentos', path: '/documentos', label: 'Documentos', icon: '📄' },
-    { id: 'perfil', path: '/perfil', label: 'Mi Perfil', icon: '👤' },
+  const isGuest = user?.is_guest || user?.roles?.includes('GUEST');
+
+  const menuItems: MenuItem[] = [
+    { id: 'inicio', path: '/', label: 'Inicio', icon: '🏠' }, // Todos
+    { id: 'mis-cursos', path: '/mis-cursos', label: 'Mis Cursos', icon: '📚' }, // Todos (invitados ven oferta académica)
+    { id: 'pagos', path: '/pagos', label: 'Pagos', icon: '💰', allowedRoles: ['EST'] },
+    { id: 'calificaciones', path: '/calificaciones', label: 'Calificaciones', icon: '📊', allowedRoles: ['EST'] },
+    { id: 'horario', path: '/horario', label: 'Horario', icon: '📅', allowedRoles: ['EST'] },
+    { id: 'tareas', path: '/tareas', label: 'Tareas', icon: '✍️', allowedRoles: ['EST'] },
+    { id: 'biblioteca', path: '/biblioteca', label: 'Biblioteca', icon: '📖', allowedRoles: ['EST'] },
+    { id: 'documentos', path: '/documentos', label: 'Documentos', icon: '📄', allowedRoles: ['EST'] },
+    { id: 'perfil', path: '/perfil', label: 'Mi Perfil', icon: '👤', allowedRoles: ['EST'] },
   ];
+
+  // Filtrar menú según el rol del usuario
+  const filteredMenuItems = menuItems.filter((item) => {
+    // Si no tiene restricción de roles, mostrar a todos
+    if (!item.allowedRoles) return true;
+    // Si el usuario tiene alguno de los roles permitidos
+    return user?.roles?.some((role) => item.allowedRoles?.includes(role));
+  });
 
   return (
     <>
@@ -56,8 +76,8 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Selector de Carrera */}
-        {!loading && carreras.length > 0 && (
+        {/* Selector de Carrera - Solo para estudiantes activos */}
+        {!isGuest && !loading && carreras.length > 0 && (
           <div className="px-4 py-3 border-b border-gray-200">
             <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Carrera activa</p>
             <div className="relative">
@@ -111,10 +131,18 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </div>
         )}
 
+        {/* Indicador de Invitado */}
+        {isGuest && (
+          <div className="px-4 py-3 border-b border-gray-200 bg-amber-50">
+            <p className="text-xs text-amber-700 font-medium">Modo Invitado</p>
+            <p className="text-xs text-amber-600">Solo puedes ver la oferta académica</p>
+          </div>
+        )}
+
         {/* Navigation */}
         <nav className="flex-1 p-4 overflow-y-auto">
           <ul className="space-y-2">
-            {menuItems.map((item) => (
+            {filteredMenuItems.map((item) => (
               <li key={item.id}>
                 <NavLink
                   to={item.path}
@@ -136,23 +164,25 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </ul>
         </nav>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-gray-200">
-          <NavLink
-            to="/configuracion"
-            onClick={onClose}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                isActive
-                  ? 'bg-brand-700 text-white font-medium'
-                  : 'text-gray-700 hover:bg-gray-200'
-              }`
-            }
-          >
-            <span className="text-xl">⚙️</span>
-            <span>Configuración</span>
-          </NavLink>
-        </div>
+        {/* Footer - Solo para estudiantes activos */}
+        {!isGuest && (
+          <div className="p-4 border-t border-gray-200">
+            <NavLink
+              to="/configuracion"
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  isActive
+                    ? 'bg-brand-700 text-white font-medium'
+                    : 'text-gray-700 hover:bg-gray-200'
+                }`
+              }
+            >
+              <span className="text-xl">⚙️</span>
+              <span>Configuración</span>
+            </NavLink>
+          </div>
+        )}
       </aside>
     </>
   );

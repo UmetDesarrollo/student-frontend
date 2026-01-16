@@ -5,7 +5,7 @@ import { useAuth } from './hooks/useAuth';
 import { CarreraProvider } from './hooks/useCarrera';
 
 function App() {
-  const { user, loading, error, login, logout, setError } = useAuth();
+  const { user, loading, error, login, logout, sendOtp, verifyOtp } = useAuth();
 
   if (loading) {
     return (
@@ -18,7 +18,12 @@ function App() {
   return (
     <BrowserRouter>
       {!user ? (
-        <LoginForm onLogin={login} error={error} />
+        <LoginForm
+          onLogin={login}
+          onSendOtp={sendOtp}
+          onVerifyOtp={verifyOtp}
+          error={error}
+        />
       ) : (
         <CarreraProvider>
           <Dashboard user={user} onLogout={logout} />
