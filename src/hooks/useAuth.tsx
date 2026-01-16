@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { authService, alumnosService } from '../services/api';
 import { activityTracker } from '../services/activityTracker';
 import { setOnSessionExpired } from '../services/authenticatedFetch';

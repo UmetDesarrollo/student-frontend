@@ -9,7 +9,7 @@ const INACTIVITY_TIMEOUT = 20 * 60 * 1000; // 20 minutos en milisegundos
 
 class ActivityTracker {
   private lastActivityTime: number = Date.now();
-  private checkInterval: NodeJS.Timeout | null = null;
+  private checkInterval: ReturnType<typeof setInterval> | null = null;
   private onInactivityCallback: (() => void) | null = null;
 
   /**

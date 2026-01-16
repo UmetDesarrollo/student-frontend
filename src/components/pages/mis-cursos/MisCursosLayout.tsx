@@ -2,6 +2,14 @@ import { Outlet, Link, useLocation, useParams } from 'react-router-dom';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { programsApi } from '../../../services/programsApi';
+import type { ReactNode } from 'react';
+
+type BreadcrumbItem = {
+  label: string;
+  path: string;
+  icon?: ReactNode;
+};
+
 
 function MisCursosLayout() {
   const location = useLocation();
@@ -17,9 +25,9 @@ function MisCursosLayout() {
   const currentProgram = programId ? programs?.find(p => p.id === programId) : null;
 
   // Determinar los segmentos del breadcrumb basados en la ruta
-  const getBreadcrumbs = () => {
+  const getBreadcrumbs = (): BreadcrumbItem[] => {
     const path = location.pathname;
-    const breadcrumbs = [
+    const breadcrumbs: BreadcrumbItem[] = [
       {
         label: 'Inscripciones',
         path: '/mis-cursos',
@@ -31,7 +39,6 @@ function MisCursosLayout() {
       breadcrumbs.push({
         label: 'Oferta Académica',
         path: '/mis-cursos/oferta',
-        icon: null,
       });
     }
 
@@ -39,7 +46,6 @@ function MisCursosLayout() {
       breadcrumbs.push({
         label: currentProgram.name,
         path: `/mis-cursos/oferta/${programId}`,
-        icon: null,
       });
     }
 
